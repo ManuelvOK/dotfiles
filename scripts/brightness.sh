@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # usage: brightness.sh up|down
-step=25
+step=5%
 
 case "$1" in
 	up)   brightnessctl -q set "+$step" ;;
