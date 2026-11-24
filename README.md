@@ -49,6 +49,7 @@ from the mail setup. sudo only asks when a package is actually missing.
 | `alsa`        | `.asoundrc`                                               |                                                          |
 | `ripgrep`     | `.ripgreprc`                                              | `.zprofile` points `RIPGREP_CONFIG_PATH` at it           |
 | `jshint`      | `.jshintrc`                                               | jshint itself comes from npm                             |
+| `claude`      | Claude Code skills in `.claude/skills`                    | not the rest of `~/.claude`                              |
 
 `private` is a private repository. Its `private.mk` is included by the
 Makefile and links the private files of `mail` and `ssh`. Without access to

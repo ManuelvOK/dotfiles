@@ -63,12 +63,16 @@ RIPGREP_PKGS  = ripgrep
 # jshint itself comes from npm
 JSHINT_LINKS = .jshintrc
 
+# Only the skills. ~/.claude also holds credentials, history and caches.
+CLAUDE_LINKS = .claude/skills/workflow-review
+
 AREAS = zsh vim git gpg mail ssh xsession ranger zathura xdg stalonetray \
-        alsa ripgrep jshint
+        alsa ripgrep jshint claude
 
 LINKS = $(ZSH_LINKS) $(VIM_LINKS) $(GIT_LINKS) $(GPG_LINKS) $(MAIL_LINKS) \
         $(XSESSION_LINKS) $(RANGER_LINKS) $(ZATHURA_LINKS) $(XDG_LINKS) \
-        $(STALONETRAY_LINKS) $(ALSA_LINKS) $(RIPGREP_LINKS) $(JSHINT_LINKS)
+        $(STALONETRAY_LINKS) $(ALSA_LINKS) $(RIPGREP_LINKS) $(JSHINT_LINKS) \
+        $(CLAUDE_LINKS)
 
 SUCKLESS     = dwm st slock dwmblocks-async
 SUCKLESS_DIR = $(HOME)/projects/suckless
@@ -143,10 +147,12 @@ ripgrep: $(RIPGREP_LINKS:%=$(HOME)/%)
 
 jshint: $(JSHINT_LINKS:%=$(HOME)/%)
 
+claude: $(CLAUDE_LINKS:%=$(HOME)/%)
+
 # Linking {{{1
-# .local is linked file by file, like .config
-TOP_LINKS    = $(filter-out .config/% .local/%, $(LINKS))
-CONFIG_LINKS = $(filter .config/% .local/%, $(LINKS))
+# Inside .local and .claude, single entries are linked, like in .config
+TOP_LINKS    = $(filter-out .config/% .local/% .claude/%, $(LINKS))
+CONFIG_LINKS = $(filter .config/% .local/% .claude/%, $(LINKS))
 
 $(TOP_LINKS:%=$(HOME)/%): $(HOME)/%:
 	ln -s $(DOTFILES)/$* $@
@@ -167,18 +173,22 @@ IGNORE    = . .. .git .gitmodules .gitignore .gitignore_global .config .local \
 ALL_TOP   = $(filter-out $(IGNORE), $(wildcard .*))
 # Only tracked files. The wildcard skips deletions not yet committed.
 ALL_CONFIG = $(wildcard $(shell git -C $(DOTFILES) ls-files .config .local))
+# Skills are linked as directories, not file by file
+ALL_CLAUDE = $(wildcard .claude/skills/*)
 
 # Links that point into the repo but whose target is gone. ~/.local is too
 # big to search as a whole, only its directories with links are searched.
 DANGLING = { find $(HOME) -maxdepth 1 -xtype l -lname '$(DOTFILES)/*'; \
              find $(HOME)/.config/ -xtype l -lname '$(DOTFILES)/*'; \
              find $(HOME)/.local/share/applications/ -maxdepth 1 -xtype l \
+               -lname '$(DOTFILES)/*'; \
+             find $(HOME)/.claude/skills/ -maxdepth 1 -xtype l \
                -lname '$(DOTFILES)/*'; }
 
 # Reports files that are not linked, e.g. because a program saved a config
 # by replacing the link with a new file, and dangling links.
 check:
-	@for f in $(ALL_TOP) $(ALL_CONFIG); do \
+	@for f in $(ALL_TOP) $(ALL_CONFIG) $(ALL_CLAUDE); do \
 	  [ "$$(readlink $(HOME)/$$f)" = "$(DOTFILES)/$$f" ] || \
 	    echo "not linked: ~/$$f"; \
 	done
