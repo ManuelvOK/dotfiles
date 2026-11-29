@@ -238,13 +238,16 @@ alias cups='sm "631"'
 
 # packages
 alias yogurt='yay -Syu'
+# Repeat until no orphans are left: removing a package can orphan its
+# optional dependencies, which -Qdt hides while the package is installed.
 autoremove() {
-  local -a orphans=(${(f)"$(pacman -Qdtq)"})
-  if (( ! $#orphans )); then
-    print "no orphaned packages"
-    return 0
-  fi
-  sudo pacman -Runs $orphans
+  local -a orphans
+  local rounds=0
+  while orphans=(${(f)"$(pacman -Qdtq)"}); (( $#orphans )); do
+    sudo pacman -Runs $orphans || return
+    (( rounds++ ))
+  done
+  (( rounds )) || print "no orphaned packages"
 }
 
 # removable drives via udisks2, as user without sudo (replaces pmount).
