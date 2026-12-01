@@ -1,0 +1,5 @@
+{
+  "type": "command",
+  "command": "~/dotfiles/scripts/claude-statusline",
+  "refreshInterval": 60
+}

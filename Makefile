@@ -66,6 +66,14 @@ JSHINT_LINKS = .jshintrc
 # Only single files and skills. ~/.claude also holds credentials, history and
 # caches. CLAUDE.md imports design-discussions.md.
 CLAUDE_LINKS = .claude/design-discussions.md .claude/skills/workflow-review
+# settings.json is written by Claude Code itself. Only the statusLine entry
+# comes from the repo, merged in with jq. The status line script needs jq too.
+CLAUDE_PKGS     = jq
+CLAUDE_SETTINGS = $(HOME)/.claude/settings.json
+CLAUDE_STATUS   = $(DOTFILES)/.claude/statusline.json
+# Shell snippets: the entry in settings.json and the one in the repo
+STATUS_HAVE = jq -S -c '.statusLine // empty' $(CLAUDE_SETTINGS) 2>/dev/null
+STATUS_WANT = jq -S -c . $(CLAUDE_STATUS)
 
 AREAS = zsh vim git gpg mail ssh xsession ranger zathura xdg stalonetray \
         alsa ripgrep jshint claude
@@ -149,6 +157,25 @@ ripgrep: $(RIPGREP_LINKS:%=$(HOME)/%)
 jshint: $(JSHINT_LINKS:%=$(HOME)/%)
 
 claude: $(CLAUDE_LINKS:%=$(HOME)/%)
+	$(call install,$(CLAUDE_PKGS))
+	@# A different statusLine is replaced only after asking. Without a
+	@# terminal to ask on, make stops.
+	@have=$$($(STATUS_HAVE)); want=$$($(STATUS_WANT)); \
+	[ "$$have" != "$$want" ] || exit 0; \
+	if [ -n "$$have" ]; then \
+	  echo "~/.claude/settings.json has another statusLine"; \
+	  echo "  now:  $$have"; \
+	  echo "  repo: $$want"; \
+	  [ -t 0 ] || { echo "not replaced, run make claude in a terminal"; exit 1; }; \
+	  printf 'Replace it? [y/N] '; read answer; \
+	  [ "$$answer" = y ] || { echo "kept"; exit 0; }; \
+	fi; \
+	mkdir -p $(dir $(CLAUDE_SETTINGS)); \
+	[ -f $(CLAUDE_SETTINGS) ] || echo '{}' > $(CLAUDE_SETTINGS); \
+	jq --slurpfile s $(CLAUDE_STATUS) '.statusLine = $$s[0]' \
+	  $(CLAUDE_SETTINGS) > $(CLAUDE_SETTINGS).tmp && \
+	  mv $(CLAUDE_SETTINGS).tmp $(CLAUDE_SETTINGS) && \
+	  echo "statusLine set in ~/.claude/settings.json"
 
 # Linking {{{1
 # Inside .local and .claude, single entries are linked, like in .config
@@ -198,6 +225,8 @@ check:
 	    echo "not linked: ~/$$f"; \
 	done
 	@$(DANGLING) | sed 's/^/dangling: /'
+	@[ "$$($(STATUS_HAVE))" = "$$($(STATUS_WANT))" ] || \
+	  echo "statusLine differs from the repo: ~/.claude/settings.json"
 
 clean-links:
 	$(DANGLING) | xargs -r rm -v
