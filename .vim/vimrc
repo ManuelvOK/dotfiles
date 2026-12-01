@@ -21,7 +21,6 @@ call vundle#begin()
 " Plugin sources {{{2
 Plugin 'VundleVim/Vundle.vim'
 
-Plugin 'FromtonRouge/OmniCppComplete'
 Plugin 'Vimjas/vim-python-pep8-indent'
 Plugin 'dense-analysis/ale'
 Plugin 'inkarkat/vim-OnSyntaxChange'
@@ -117,7 +116,6 @@ set wildmode=longest:full,full  " Make completion behave like in zsh
 " omnicompletion {{{2
 set completeopt=menu,preview    " Show preview on selected entry
 autocmd CompleteDone * pclose   " close preview when completion is done
-autocmd BufNewFile,BufRead,BufEnter *.cpp,*.hpp,*.cc set omnifunc=omni#cpp#complete#Main
 "set tags+=~/.vim/tags/tags
 set tags=tags;/
 
@@ -247,12 +245,17 @@ let g:ale_hover_cursor = 0                  " do not print info about hovered
 autocmd FileType python setlocal omnifunc=ale#completion#OmniFunc
 " use Language server for following definitions
 autocmd FileType python nnoremap <buffer> <silent> gd :ALEGoToDefinition<CR>
+" C and C++ through clangd: completion, go to definition, references.
+" clangd also runs clang-tidy checks when a project has a .clang-tidy file.
+" It reads compiler flags from compile_commands.json.
+autocmd FileType c,cpp setlocal omnifunc=ale#completion#OmniFunc
+autocmd FileType c,cpp nnoremap <buffer> <silent> gd :ALEGoToDefinition<CR>
 
 let g:ale_linters_explicit = 1  "only run configured linters
 " configure linters
 let g:ale_linters = {
-\   "c"         : ["clang", "clangtidy"],
-\   "cpp"       : ["clang", "clangtidy"],
+\   "c"         : ["clangd"],
+\   "cpp"       : ["clangd"],
 \   "javascript": ["jshint", "jscs"],
 \   "lua"       : ["luac"],
 \   "python"    : ["jedils", "mypy", "flake8", "pycodestyle"],
@@ -276,10 +279,6 @@ autocmd FileType python autocmd User SyntaxCommentEnterA setlocal textwidth=72
 autocmd FileType python autocmd User SyntaxCommentLeaveA setlocal textwidth=99
 let g:python_highlight_all = 1
 
-" OmniCppComplete {{{2
-let OmniCpp_MayCompleteDot = 0      " Do not automatically start completion on dot
-let OmniCpp_MayCompleteArrow = 0    " Do not automatically start completion on arrow
-
 
 " Language specific configuration {{{1
 " git commit {{{2
@@ -301,7 +300,7 @@ nnoremap gb :<C-u>call gitblame#echo()<CR>
 
 " Allow projectspecific .vimrcs but safely
 set exrc
-let g:projectlocal_project_markers = ['compile_commands.json']
+let g:projectlocal_project_markers = ['compile_commands.json', '.git']
 set secure
 
 function! SynGroup()
